@@ -1,0 +1,93 @@
+# main 에 푸시하면 리눅스에서 node --test 를 돌려, 통과한 커밋만 GitHub Pages 에 올린다. 실패하면 사이트는 직전 배포 그대로다.
+# 절차 · 공개 범위 · 되돌리기는 docs/deploy.md. 이 파일의 구조(deploy 가 test 를 기다린다 등)는 test/pages.test.mjs 가 지킨다 —
+# 그 테스트가 YAML 파서 없이 줄과 들여쓰기로 읽으므로 블록 형식만 쓴다.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          # test/imports.test.mjs 가 --experimental-vm-modules 에 기댄다 — 로컬과 같은 판으로 고정한다.
+          node-version: 26.5.0
+          package-manager-cache: false
+      - run: node --test
+      - name: 테스트가 작업 트리에 아무것도 남기지 않았다
+        # pages-site.mjs 는 디스크를 걷는다 — 테스트가 리포 안에 남긴 파일이 그대로 공개되기 전에 멈춘다.
+        run: |
+          left=$(git status --porcelain --untracked-files=all)
+          if [ -n "$left" ]; then printf '%s\n' "$left"; exit 1; fi
+      - run: node scripts/pages-site.mjs _site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    # 이 잡에만 건다 — 워크플로 전체에 걸면 PR 실행이 대기 중인 main 배포를 취소한다(그룹의 대기 자리는 하나다).
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: main 의 최신 커밋일 때만 배포한다
+        # 잡 단위 concurrency 는 실행 순서를 지키지 않는다 — 연달아 푸시한 둘 중 새 쪽의 test 가 먼저 끝나면 옛 커밋이 마지막에
+        # 배포된다. 그래서 옛 실행을 다시 돌려도 배포되지 않는다(옛 판으로는 revert 커밋으로 간다 — docs/deploy.md).
+        id: latest
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          head=$(git ls-remote "https://github.com/$REPO.git" refs/heads/main | cut -f1)
+          if [ -z "$head" ]; then echo "main 머리를 읽지 못했다"; exit 1; fi
+          if [ "$head" = "$SHA" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::main 이 $head 로 앞서 있어 $SHA 는 배포하지 않는다 — 그 커밋의 실행이 배포한다"
+          fi
+      - id: deployment
+        if: steps.latest.outputs.deploy == 'true'
+        uses: actions/deploy-pages@v5
+
+  smoke:
+    needs: deploy
+    if: needs.deploy.outputs.url != ''
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: 배포된 주소에서 앱 · 진입 모듈 · 폰트가 열리고 .claude/ 는 닫혀 있다
+        # 배포 뒤에 돈다 — 실패했다면 깨졌을 수 있는 판이 이미 공개된 상태다(docs/deploy.md). CDN 때문에 새 판인지까지는 보지 않는다.
+        env:
+          BASE: ${{ needs.deploy.outputs.url }}
+        run: |
+          base="${BASE%/}"
+          for p in "" js/main.js fonts/qt-math.woff2; do
+            curl -fsS --retry 5 --retry-delay 10 --retry-all-errors -o /dev/null "$base/$p"
+          done
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$base/.claude/settings.json")
+          if [ "$code" != 404 ]; then echo ".claude/settings.json 이 $code 다"; exit 1; fi
