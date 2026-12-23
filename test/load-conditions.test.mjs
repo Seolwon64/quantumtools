@@ -5,7 +5,7 @@
 // notify 가 곧바로 저장해 원본까지 덮었다(데이터 손실). 공유 링크는 링크 전체가 거부됐다. 지금은 측정 · 리셋의 조건을 받고(궤적이
 // 정확히 돌린다), 배리어 · RCCX/RC3X 의 조건은 떼고 알리며, 첫 편집까지 원본을 남긴다.
 //
-// 아래 STORED · LINK 는 그 판(a433fbf)의 코드 경로(parseQASM → loadCircuit → save, encodeCircuit)로 만든 실제 문자열이다.
+// 아래 STORED · LINK 는 그 판(2e813aa)의 코드 경로(parseQASM → loadCircuit → save, encodeCircuit)로 만든 실제 문자열이다.
 import test from "node:test";
 import assert from "node:assert/strict";
 

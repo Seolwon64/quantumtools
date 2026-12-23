@@ -155,7 +155,7 @@ export function initGrid({ getCircuit: gc, scene: sc, gateCategory: gcat,
 
 // 격자 좌표는 **CSS를 베껴 쓰지 않고 DOM에서 실측한다.**
 // 예전에는 GRID_PAD_LEFT/ROW_PITCH 같은 상수로 CSS 치수를 손으로 옮겨 적었는데,
-// 간격 시스템 도입(ab4683a)이 padding 2→4px, gap 6→8px로 바꾸면서 상수만 낡아
+// 간격 시스템 도입(ee57a76)이 padding 2→4px, gap 6→8px로 바꾸면서 상수만 낡아
 // **연결선이 게이트 중심에서 가로 2px, 행마다 세로 2px씩 어긋났다.**
 // 아래 두 함수가 유일한 좌표 출처다 — 연결선·제어점·⊕·×·고전선·배지·스텝 인디케이터가
 // 전부 여기서 나오므로 CSS를 어떻게 바꿔도 다시 어긋날 수 없다.

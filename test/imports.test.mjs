@@ -2,7 +2,7 @@
 //
 // 왜: node --check 는 파싱만 하고 지정자를 풀지 않는다. node --test 는 테스트가 import 한 모듈만 연결한다 — main · grid · gatemenu
 // · playback · probview · scene 은 DOM 을 잡아 Node 에서 import 되지 않는다. 그 안의 경로 · 이름이 틀리면 두 검사를 다 통과한 채
-// main 에 올라가 공개 사이트가 통째로 죽는다(683d624 — js/ 를 하위 폴더로 옮기고 경로를 안 고쳤다). 2026-11-01 메모리 변이로 잰 것:
+// main 에 올라가 공개 사이트가 통째로 죽는다(2efe9eb — js/ 를 하위 폴더로 옮기고 경로를 안 고쳤다). 2026-11-01 메모리 변이로 잰 것:
 // grid.js 의 경로 한 글자, 없는 export 이름, 그리고 테스트가 import 하는 circuit.js 의 **대소문자만 틀린 경로**까지 셋 다 통과했다.
 // Windows 는 대소문자를 가리지 않아 그대로 로드하지만 GitHub Pages 는 404 를 낸다.
 //
@@ -28,7 +28,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
-// 하위 폴더까지 — 683d624 가 바로 js/core · js/model · js/ui 로 옮긴 커밋이었다. 이름은 readdirSync 가 낸 그대로다(대소문자 판정의 기준).
+// 하위 폴더까지 — 2efe9eb 가 바로 js/core · js/model · js/ui 로 옮긴 커밋이었다. 이름은 readdirSync 가 낸 그대로다(대소문자 판정의 기준).
 const JS_FILES = readdirSync(join(ROOT, "js"), { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile() && /\.m?js$/.test(e.name))
   .map((e) => [...relative(ROOT, e.parentPath).split(sep), e.name].join("/"))
@@ -142,7 +142,7 @@ async function childMain() {
       return cache.get(`bare:${spec}`);
     };
     // 풀 수 없는 지정자에서 던지지 않고 빈 대역을 돌려준다. 던지면 Node 가 같은 그래프의 다른 연결 프로미스를 처리되지 않은 거부로
-    // 남겨 자식이 죽었다 — 깨진 경로가 둘 이상일 때다(683d624 를 풀어 돌려 실측, 경로 하나짜리 변이로는 안 보였다).
+    // 남겨 자식이 죽었다 — 깨진 경로가 둘 이상일 때다(2efe9eb 를 풀어 돌려 실측, 경로 하나짜리 변이로는 안 보였다).
     const linker = (spec, ref) => {
       const r = resolveSpecifier(spec, ref.identifier, files, imports);
       if (r.problem || (r.kind === "relative" && modules[r.target]?.parseError)) {
