@@ -46,6 +46,4 @@ I wanted one that starts from the basics, shows more, and is easy for anyone to 
 
 I am Seolwon Lee. I studied computer science, am moving into physics, and built this quantum computing simulator during military service in South Korea.
 
-I made the decisions on features, design and behavior. The code was written, reviewed and debugged with Claude Code.
-
 Built with plain JavaScript and Three.js, with no build step. Technical notes are in [docs](docs). [MIT License](LICENSE).
